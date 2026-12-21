@@ -1,0 +1,357 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InvoiceGuard Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6fa;
+            color: #202938;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px 35px;
+        }
+
+        header h1 {
+            font-size: 26px;
+        }
+
+        header p {
+            margin-top: 6px;
+            color: #cbd5e1;
+        }
+
+        main {
+            padding: 30px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        .card h3 {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .card p {
+            font-size: 28px;
+            font-weight: bold;
+            margin-top: 12px;
+        }
+
+        .section {
+            background: white;
+            padding: 24px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        .section h2 {
+            margin-bottom: 18px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        input {
+            padding: 10px;
+            margin-right: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f1f5f9;
+        }
+
+        .safe {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .risk {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .review {
+            color: #d97706;
+            font-weight: bold;
+        }
+
+        #message {
+            margin-top: 12px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>InvoiceGuard</h1>
+    <p>AI-Powered Invoice Management System</p>
+</header>
+
+<main>
+
+    <section class="cards">
+        <div class="card">
+            <h3>Total Invoices</h3>
+            <p id="totalInvoices">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Safe Invoices</h3>
+            <p id="safeInvoices">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Risk Invoices</h3>
+            <p id="riskInvoices">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Review Invoices</h3>
+            <p id="reviewInvoices">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Amount</h3>
+            <p id="totalAmount">₹0</p>
+        </div>
+    </section>
+
+    <section class="section">
+        <h2>Upload Invoice PDF</h2>
+
+        <form id="uploadForm">
+            <input type="file" id="invoiceFile" accept=".pdf" required>
+            <button type="submit">Upload Invoice</button>
+        </form>
+
+        <p id="message"></p>
+    </section>
+
+    <section class="section">
+        <h2>All Invoices</h2>
+
+        <button onclick="loadInvoices()">Refresh Invoices</button>
+
+        <br><br>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Invoice Number</th>
+                        <th>Vendor</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="invoiceTable">
+                    <tr>
+                        <td colspan="6">Loading invoices...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script>
+
+    // Load dashboard statistics
+    async function loadDashboard() {
+        try {
+            const response = await fetch('/api/invoices/dashboard');
+
+            if (!response.ok) {
+                throw new Error('Could not load dashboard');
+            }
+
+            const data = await response.json();
+
+            document.getElementById('totalInvoices').textContent =
+                data.totalInvoices;
+
+            document.getElementById('safeInvoices').textContent =
+                data.safeInvoices;
+
+            document.getElementById('riskInvoices').textContent =
+                data.riskInvoices;
+
+            document.getElementById('reviewInvoices').textContent =
+                data.reviewInvoices;
+
+            document.getElementById('totalAmount').textContent =
+                '₹' + Number(data.totalAmount).toLocaleString('en-IN');
+
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    // Load all invoices
+    async function loadInvoices() {
+        const table = document.getElementById('invoiceTable');
+
+        try {
+            const response = await fetch('/api/invoices');
+
+            if (!response.ok) {
+                throw new Error('Could not load invoices');
+            }
+
+            const invoices = await response.json();
+
+            table.innerHTML = '';
+
+            if (invoices.length === 0) {
+                table.innerHTML =
+                    '<tr><td colspan="6">No invoices found</td></tr>';
+                return;
+            }
+
+            invoices.forEach(invoice => {
+                const row = document.createElement('tr');
+
+                const values = [
+                    invoice.invoiceNumber,
+                    invoice.vendorName,
+                    invoice.customerName,
+                    invoice.invoiceDate,
+                    '₹' + Number(invoice.totalAmount).toLocaleString('en-IN'),
+                    invoice.status
+                ];
+
+                values.forEach((value, index) => {
+                    const cell = document.createElement('td');
+                    cell.textContent = value ?? '-';
+
+                    if (index === 5) {
+                        const status = String(value || '').toLowerCase();
+
+                        if (status === 'safe') cell.className = 'safe';
+                        if (status === 'risk') cell.className = 'risk';
+                        if (status === 'review') cell.className = 'review';
+                    }
+
+                    row.appendChild(cell);
+                });
+
+                table.appendChild(row);
+            });
+
+        } catch (error) {
+            console.error(error);
+            table.innerHTML =
+                '<tr><td colspan="6">Unable to load invoices</td></tr>';
+        }
+    }
+
+    // Upload PDF invoice
+    document.getElementById('uploadForm')
+        .addEventListener('submit', async function(event) {
+
+            event.preventDefault();
+
+            const fileInput = document.getElementById('invoiceFile');
+            const message = document.getElementById('message');
+
+            if (!fileInput.files.length) {
+                message.textContent = 'Please select a PDF file.';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            message.textContent = 'Uploading invoice...';
+
+            try {
+                const response = await fetch('/api/invoices/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.text();
+
+                if (!response.ok) {
+                    throw new Error(result);
+                }
+
+                message.textContent = 'Invoice uploaded successfully!';
+
+                fileInput.value = '';
+
+                await loadDashboard();
+                await loadInvoices();
+
+            } catch (error) {
+                message.textContent = 'Upload failed: ' + error.message;
+            }
+        });
+
+    // Load data when the page opens
+    loadDashboard();
+    loadInvoices();
+
+</script>
+
+</body>
+</html>
