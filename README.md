@@ -133,5 +133,7 @@ Duplicate invoice numbers are also detected to prevent duplicate records.
 GitHub: https://github.com/8186921
 
 ---
+## Application Screenshot
 
+![InvoiceGuard Dashboard](invoiceguard-dashboard.png)
 *This project was developed as a Java Full Stack development project to demonstrate Spring Boot, REST APIs, Oracle Database integration, PDF processing, and invoice validation.*
